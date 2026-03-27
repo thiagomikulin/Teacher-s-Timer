@@ -1,0 +1,99 @@
+from kivy.clock import Clock
+import time
+"""
+time - pega como referência uma data (1º de Janeiro de 1970) e retorna
+o número de segundos que se passaram desde essa data (chama a função do SO
+de pegar o tempo atual em segundos)
+"""
+
+class Tempo:
+    def __init__(self, bloco, on_update=None, on_troca=None):
+        #Lista da qual irá tirar os tempos
+        self.bloco = bloco
+        #Índice de leitura dos tempos
+        self.index = 0
+
+        #Flag de tempo rodando
+        self.rodando = False
+        #Início atual do bloco (em formato time) - em que horário iniciou?
+        self.inicio = 0
+        #Fim do ciclo do bloco (em formato time) - em que horário pausou?
+        self.pausado = 0
+
+        #Evento de iniciar/pausar o timer
+        self.evento = None
+
+        self.on_update = on_update
+        self.on_troca = on_troca
+
+    # ▶️ iniciar
+    def iniciar(self):
+        if not self.rodando:
+            self.rodando = True
+            #Ao iniciar ==> tempo atual - 0
+            #Após pausado ==> tempo atual - tempo pausado
+            self.inicio = time.time() - self.pausado
+            #Liga o evento
+            self.evento = Clock.schedule_interval(self.atualizar, 1)
+
+    # ⏸️ pausar
+    def pausar(self):
+        if self.rodando:
+            self.rodando = False
+            #Tempo pausado = tempo atual - tempo em que o timer iniciou
+            self.pausado = time.time() - self.inicio
+            Clock.unschedule(self.evento)
+
+    # 🔁 atualizar
+    def atualizar(self, dt):
+
+        #Se a lista recebida for uma lista com várias sessões (não um dict, como aula_x)
+        if type(self.bloco) != dict:
+            bloco = self.bloco[self.index]
+
+        #Se a lista recebida NÃO for uma lista (retorno de aula_x)
+        else:
+            bloco = self.bloco
+
+        #Quanto tempo desde o início do cálculo
+        tempo_decorrido = time.time() - self.inicio
+        # Cálculo de segundos da aula
+        duracao = self._duracao(bloco)
+        #Tempo decorrido da aula
+        restante = int(duracao - tempo_decorrido)
+
+        # callback UI
+        if self.on_update:
+            self.on_update(bloco, restante, self._formatar_tempo(restante))
+
+    # próxima sessão
+    def proxima(self):
+        if self.index < len(self.bloco) - 1:
+            self.index += 1
+            self.inicio = time.time()
+            self.pausado = 0
+
+            if self.on_troca:
+                self.on_troca(self.bloco[self.index])
+
+        elif self.index == len(self.bloco) - 1:
+            self.index += 1
+                        
+
+    # duração em segundos (diferente do padrão do func - pega da sessão & retorna em SEGUNDOS)
+    def _duracao(self, sessao):
+        h1, m1 = map(int, sessao["inicio"].split(":"))
+        h2, m2 = map(int, sessao["fim"].split(":"))
+
+        return (h2*60 + m2 - (h1*60 + m1)) * 60
+
+    # 🕒 formatação HH:MM:SS (com negativo)
+    def _formatar_tempo(self, segundos):
+        sinal = "-" if segundos < 0 else ""
+        segundos = abs(segundos)
+
+        h = segundos // 3600
+        m = (segundos % 3600) // 60
+        s = segundos % 60
+
+        return f"{sinal}{h:02d}:{m:02d}:{s:02d}"
