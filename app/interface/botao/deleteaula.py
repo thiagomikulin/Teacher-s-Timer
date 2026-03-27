@@ -1,0 +1,49 @@
+#Kivy
+from kivy.app import App
+from kivy.uix.button import Button
+from kivy.uix.popup import Popup
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.label import Label
+
+#DeleteAula (para exclusão de aulas)
+class DeleteAula(Button):
+    def __init__(self, id, banco, **kwargs):
+        super().__init__(**kwargs)
+        self.banco=banco
+        self.aula_id = id
+
+    
+    def on_press(self):
+        self.popup_excluir = Popup(title='Excluir?', size_hint=(0.7, 0.7))
+        popup_content = BoxLayout(orientation='vertical')
+        mensagem = Label(text=f'Deseja realmente excluir a aula {self.aula_id}?')
+        caixabotoes = BoxLayout(orientation='horizontal')
+        excluir_sim = Button(text='Sim')
+        excluir_sim.on_press = self.excluir_aula
+        excluir_nao = Button(text='Não')
+        excluir_nao.bind(on_press=self.popup_excluir.dismiss)
+        caixabotoes.add_widget(excluir_sim)
+        caixabotoes.add_widget(excluir_nao)
+        popup_content.add_widget(mensagem)
+        popup_content.add_widget(caixabotoes)
+        self.popup_excluir.content=popup_content
+        self.popup_excluir.open()
+
+    def excluir_aula(self):
+        self.popup_excluir.dismiss()
+        retorno = Label(text='')
+        popup_confirma = Popup(title='', content=retorno, size_hint=(0.7, 0.7))
+        try:
+            self.banco.delete_aula(self.aula_id)
+        except Exception as e:
+            popup_confirma.title = 'Falha na exclusão'
+            retorno.text=f'Não foi possível excluir a aula \n Erro: {e}'
+        else:
+            popup_confirma.title = 'Sucesso na exclusão'
+            retorno.text=f'Exclusão concluída com sucesso'
+            app = App.get_running_app()
+            sm = app.root
+            tela = sm.get_screen('main')
+            tela.update_lista()
+        finally:
+            popup_confirma.open()
