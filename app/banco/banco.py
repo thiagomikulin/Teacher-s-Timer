@@ -1,6 +1,7 @@
 import sqlite3
+from datetime import datetime
 
-from app.exec.func import valido
+from app.exec.func import valido, duracao_aula
 
 class BdAulas:
     #Ao inicializar a classe, conecta com o arquivo e cria/conecta com as tabelas
@@ -33,6 +34,30 @@ class BdAulas:
             fim TEXT,
             cor TEXT,
             FOREIGN KEY(aula_id) REFERENCES aulas(id) ON DELETE CASCADE
+        )
+        """)
+
+        self.conn.execute("""
+        CREATE TABLE IF NOT EXISTS relatorio_aula (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            aula_id INTEGER,
+            data DATE,
+            tempo_total INTEGER,
+            tempo_planejado INTEGER,
+            observacoes TEXT,
+            FOREIGN KEY(aula_id) REFERENCES aulas(id) ON DELETE CASCADE
+        )
+        """)
+
+        self.conn.execute("""
+        CREATE TABLE IF NOT EXISTS relatorio_sessao (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            relatorio_id INTEGER,
+            sessao_id INTEGER,
+            tempo_total INTEGER,
+            tempo_planejado INTEGER,
+            FOREIGN KEY(relatorio_id) REFERENCES relatorio_aula(id) ON DELETE CASCADE
+            FOREIGN KEY(sessao_id) REFERENCES sessoes(id) ON DELETE CASCADE
         )
         """)
 
@@ -73,7 +98,7 @@ class BdAulas:
     def get_aula_x(self, id):
         cursor = self.conn.cursor()
         cursor.execute("""
-        SELECT nome, inicio, fim, cor
+        SELECT id, nome, inicio, fim, cor
         FROM aulas
         WHERE id = ?
         ORDER BY id
@@ -149,6 +174,14 @@ class BdAulas:
             (aula_id,)
         ).fetchall()
         return [dict(row) for row in result_query]
+    
+    def get_sessao_x(self, id):
+        cursor = self.conn.cursor()
+        cursor.execute("""
+        SELECT * FROM sessoes WHERE id = ? ORDER BY inicio
+        """, (id,))
+        resultado = cursor.fetchone()
+        return dict(resultado) if resultado else None
 
     def update_sessoes(self, dados:dict):
         obrigatorios = ['id','aula_id', 'nome', 'inicio', 'fim', 'cor']
@@ -187,3 +220,66 @@ class BdAulas:
         WHERE id = ?
         """, (id_secao,))
         self.conn.commit()
+
+    def get_aula_from_sessao(self, id_sessao):
+        cursor = self.conn.cursor()
+        cursor.execute("""
+
+        SELECT aula_id FROM sessoes WHERE id = ?
+        """, (id_sessao,))
+        dado = cursor.fetchone()
+        return dict(dado) if dado else None
+
+
+#RELATÓRIOS AULA
+    #Create
+    def criar_relatorio_aula(self, dados_aula, tempo_use:int):
+        aula_id = dados_aula['id']
+        tempo_usado = tempo_use
+        print(tempo_usado)
+        tempo_total = duracao_aula(dados_aula['inicio'], dados_aula['fim'])
+        data = datetime.today().strftime('%Y-%m-%d')
+        cursor = self.conn.cursor()
+        cursor.execute("""
+        INSERT INTO relatorio_aula (aula_id, data, tempo_total, tempo_planejado) VALUES (?, ?, ?, ?)
+        """, (aula_id, data, tempo_total, tempo_usado))
+        self.conn.commit()
+        return cursor.lastrowid
+
+    #Read
+    def get_relatorios_aula(self, aula_id):
+        cursor = self.conn.cursor()
+        cursor.execute("""SELECT * FROM relatorio_aula WHERE aula_id = ?""", (aula_id,))
+        dados_aula = cursor.fetchall()
+        return [dict(linha) for linha in dados_aula] if dados_aula else None
+
+    #Delete
+    #Update (só das observações)
+
+#RELATÓRIOS SESSÕES
+    #Create
+    def criar_relatorio_sessoes(self, id_relatorio_bd, dados_relatorio):
+        cursor = self.conn.cursor()
+        for sessao in dados_relatorio:
+            sessao_bd = self.get_sessao_x(sessao['id'])
+            tempo_planejado = duracao_aula(sessao_bd['inicio'], sessao_bd['fim'])
+            cursor.execute("""INSERT INTO relatorio_sessao 
+                       (relatorio_id, sessao_id, tempo_total, tempo_planejado)
+                       VALUES (?, ?, ?, ?)
+            """, (id_relatorio_bd, sessao['id'], sessao['tempo_total'], tempo_planejado))
+            self.conn.commit()
+
+
+    #Read
+    def get_relatorio_sessoes(self, relatorio_id):
+        cursor=self.conn.cursor()
+        cursor.execute("""
+            SELECT * FROM relatorio_sessao rs
+            INNER JOIN sessoes se
+            on rs.sessao_id = se.id
+            WHERE rs.relatorio_id=?
+            """, (relatorio_id, ))
+        res = cursor.fetchall()
+        return [dict(linha) for linha in res]
+        
+    #Delete

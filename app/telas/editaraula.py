@@ -63,7 +63,7 @@ class EditarAula(VerAula):
             self.popup.open()
 
     def recarregar_id_view(self):
-        self.texto_navbar.text =f'Editar Aula {self.ident_view}'
+        self.navbar.texto_navbar.text =f'Editar Aula {self.ident_view}'
 
     
 

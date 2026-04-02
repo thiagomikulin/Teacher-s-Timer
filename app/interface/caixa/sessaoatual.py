@@ -6,7 +6,7 @@ from kivy.uix.boxlayout import BoxLayout
 from app.interface.caixa.layoutcolor import LayoutColor
 
 #Função
-from app.exec.func import hex_to_rgba, formatar_duracao, duracao_aula
+from app.exec.func import hex_to_rgba, formatar_duracao, duracao_aula, num_to_time
 
 class SessaoAtual(LayoutColor):
     def __init__(self, tem_sessao, **kwargs):
@@ -50,8 +50,10 @@ class SessaoAtual(LayoutColor):
             self.id = bloco['id']
             self.nome.text = bloco['nome']
             self.tempo_total.text = formatar_duracao(duracao_aula(bloco['inicio'], bloco['fim']))
+            self.tempo_restante.text = num_to_time(duracao_aula(bloco['inicio'], bloco['fim']))
             self.set_bgcolor(hex_to_rgba(bloco['cor']))
         else:
             self.nome.text = bloco['nome']
             self.tempo_total.text = formatar_duracao(duracao_aula(bloco['inicio'], bloco['fim']))
+            self.tempo_restante.text = num_to_time(duracao_aula(bloco['inicio'], bloco['fim']))
             self.set_bgcolor(hex_to_rgba(bloco['cor']))

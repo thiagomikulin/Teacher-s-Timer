@@ -7,7 +7,7 @@ de pegar o tempo atual em segundos)
 """
 
 class Tempo:
-    def __init__(self, bloco, on_update=None, on_troca=None):
+    def __init__(self, bloco, on_update=None, on_troca=None, on_save=None):
         #Lista da qual irá tirar os tempos
         self.bloco = bloco
         #Índice de leitura dos tempos
@@ -20,15 +20,22 @@ class Tempo:
         #Fim do ciclo do bloco (em formato time) - em que horário pausou?
         self.pausado = 0
 
+        #Registros de início do timer e final do timer
+        self.inicio_geral = 0
+        self.fim_geral = 0
+
         #Evento de iniciar/pausar o timer
         self.evento = None
 
         self.on_update = on_update
         self.on_troca = on_troca
+        self.on_save = on_save
 
     # ▶️ iniciar
     def iniciar(self):
         if not self.rodando:
+            if self.inicio == 0:
+                self.inicio_geral = time.time()
             self.rodando = True
             #Ao iniciar ==> tempo atual - 0
             #Após pausado ==> tempo atual - tempo pausado
@@ -69,6 +76,11 @@ class Tempo:
     # próxima sessão
     def proxima(self):
         if self.index < len(self.bloco) - 1:
+
+            #Salvar dados da aula para leitura na tela de relatório (chamada recursiva sem alteração de index)
+            if self.on_save:
+                self.on_save(self.bloco[self.index])
+
             self.index += 1
             self.inicio = time.time()
             self.pausado = 0

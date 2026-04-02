@@ -16,6 +16,9 @@ from app.interface.botao.botaorelatorio import BotaoRelatorio
 #Funções
 from app.exec.tempo import Tempo
 
+#Complementares
+import time
+
 
 class IniciarAula(Screen):
     def __init__(self, banco, **kwargs):
@@ -47,7 +50,7 @@ class IniciarAula(Screen):
         self.navbar = LayoutColor(bgcolor=(0,0,1,1),orientation='horizontal', size_hint=(1, 0.1), padding=10)
 
         #Adições na navbar
-        self.navbar.add_widget(SrcButton('main', 'right', text='Voltar', size_hint=(0.05, 1)))
+        self.navbar.add_widget(SrcButton('main', 'right', source='app/resources/voltar.png', size_hint=(0.05, 1)))
         self.label_nav = Label(text=f'Aula {self.ident_view} - {self.dados_aula["nome"]} ({self.dados_aula['inicio']}-{self.dados_aula['fim']})', size_hint=(0.4, 1), font_size='20sp')
         self.navbar.add_widget(self.label_nav)
 
@@ -69,7 +72,16 @@ class IniciarAula(Screen):
             self.proxima_sessao.on_swipe = self.proxima_sessao_manual
             self.proxima_sessao.on_click = self.proxima_sessao_manual
         else:
-            self.proxima_sessao = BotaoRelatorio(self.dados_relatorio,self.salvar_para_relatorio, destino='relatorio', direcao='left', text='Finalizar',size_hint=(1, 0.2))
+            self.proxima_sessao = BotaoRelatorio(
+                self.banco, 
+                self.dados_aula, 
+                self.dados_relatorio,
+                0,
+                self.salvar_para_relatorio, 
+                destino='relatorio', 
+                direcao='left', 
+                source='app/resources/flag.png',
+                size_hint=(1, 0.2))
             self.proxima_sessao.on_swipe = self.proxima_sessao_manual
             self.proxima_sessao.on_click = self.proxima_sessao_manual
 
@@ -101,7 +113,8 @@ class IniciarAula(Screen):
             self.tempo = Tempo(
                 self.dados_sessao,
                 on_update=self.atualizar_ui,
-                on_troca=self.trocar_ui
+                on_troca=self.trocar_ui,
+                on_save = self.salvar_para_relatorio
             )
 
             # primeira sessão
@@ -125,20 +138,30 @@ class IniciarAula(Screen):
         else:
 
             #Indica não ter sessão (carregar layout e comandos diferentes de acordo)
-            self.carregar_layout()
+            #self.carregar_layout()
 
             # cria o timer com os tempos de sessão
             self.tempo = Tempo(
                 self.dados_aula,
                 on_update=self.atualizar_ui,
-                on_troca=self.trocar_ui
+                on_troca=self.trocar_ui,
+                on_save = self.salvar_para_relatorio
             )
 
             #primeira "sessão"
             self.sessao_atual.preencher(self.dados_aula)
             
             #próxima (Tela relatório)
-            self.proxima_sessao = BotaoRelatorio(self.dados_relatorio,self.salvar_para_relatorio, destino='relatorio', direcao='left', text='Finalizar',size_hint=(1, 0.2))
+            self.proxima_sessao = BotaoRelatorio(
+                self.banco, 
+                self.dados_aula, 
+                self.dados_relatorio,
+                self.tempo.fim_geral - self.tempo.inicio_geral,
+                self.salvar_para_relatorio, 
+                destino='relatorio', 
+                direcao='left', 
+                source='app/resources/no_image.png',
+                size_hint=(1, 0.2))
             self.proxima_sessao.on_swipe = self.proxima_sessao_manual
             self.proxima_sessao.on_click = self.proxima_sessao_manual
 
@@ -167,9 +190,6 @@ class IniciarAula(Screen):
             self.sessao_atual.tempo_restante.color = (1,1,1,1)
 
     def trocar_ui(self, sessao):
-        
-        #Salvar dados da aula para leitura na tela de relatório
-        self.salvar_para_relatorio(sessao)
 
         self.sessao_atual.preencher(sessao)
 
@@ -179,7 +199,16 @@ class IniciarAula(Screen):
             self.proxima_sessao.preencher(prox)
         elif self.tempo.index + 1 == len(self.dados_sessao):
             self.caixasessoes.remove_widget(self.proxima_sessao)
-            self.proxima_sessao = BotaoRelatorio(self.dados_relatorio,self.salvar_para_relatorio, destino='relatorio', direcao='left', text='Finalizar',size_hint=(1, 0.2))
+            self.proxima_sessao = BotaoRelatorio(
+                self.banco, 
+                self.dados_aula, 
+                self.dados_relatorio,
+                self.tempo.fim_geral - self.tempo.inicio_geral,
+                self.salvar_para_relatorio(sessao), 
+                destino='relatorio', 
+                direcao='left', 
+                source='app/resources/no_image.png',
+                size_hint=(1, 0.2))
             self.proxima_sessao.on_swipe = self.proxima_sessao_manual
             self.proxima_sessao.on_click = self.proxima_sessao_manual
             self.caixasessoes.add_widget(self.proxima_sessao)
@@ -193,11 +222,12 @@ class IniciarAula(Screen):
     def recarregar_id_view(self):
         self.label_nav.text = f'Aula {self.ident_view} - {self.dados_aula["nome"]} ({self.dados_aula['inicio']}-{self.dados_aula['fim']})'
 
-    def salvar_para_relatorio(self, sessao=None, *args):
-        if sessao:
-            indice = sessao.get('id', None)
-        else:
-            indice = self.tempo.index + 1
-        relatorio_sessao = {"ID": indice, "nome": self.sessao_atual.nome.text, "decorrido": self.sessao_atual.tempo_restante.text}
+    def salvar_para_relatorio(self, sessao, *args):
+        indice = sessao.get('id', None)
+        relatorio_sessao = {"id": sessao['id'],"ID_View": indice, "nome": self.sessao_atual.nome.text, "tempo_total": self.sessao_atual.tempo_restante.text}
         self.dados_relatorio.append(relatorio_sessao)
-        
+        if self.tempo.index + 1 > len(self.dados_sessao):
+            self.tempo.fim_geral = time.time()
+            print(self.tempo.fim_geral)
+            print(self.tempo.inicio_geral)
+            self.proxima_sessao.tempo_total_usado = self.tempo.inicio_geral - self.tempo.fim_geral

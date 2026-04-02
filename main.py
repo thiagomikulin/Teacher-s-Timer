@@ -12,6 +12,7 @@ from app.banco.banco import BdAulas
 
 #Telas
 from app.telas.telaprincipal import TelaPrincipal;
+from app.telas.listarelatorios import ListaRelatorios
 from app.telas.novaaula import NovaAula;
 from app.telas.editaraula import EditarAula
 from app.telas.iniciaraula import IniciarAula
@@ -41,10 +42,11 @@ class Aplicativo(App):
         #Config do Screen Manager
         sm = ScreenManager()
         sm.add_widget(TelaPrincipal(name='main', banco=banco))
+        sm.add_widget(ListaRelatorios(name='listarelatorio', banco=banco))
         sm.add_widget(NovaAula(name='novaaula', banco=banco))
         sm.add_widget(EditarAula(name='editaula', banco=banco))
         sm.add_widget(IniciarAula(name='startaula', banco=banco))
-        sm.add_widget(Relatorio(name='relatorio'))
+        sm.add_widget(Relatorio(name='relatorio', banco=banco))
         sm.current = 'main'
         return sm
     

@@ -11,6 +11,7 @@ from kivy.uix.button import Button
 from app.interface.caixa.layoutcolor import LayoutColor
 from app.interface.caixa.cordropdown import CorDropDown
 from app.interface.caixa.caixasessoes import Caixasessoes
+from app.interface.caixa.navbar import Navbar
 
 from app.interface.botao.srcbutton import SrcButton
 
@@ -35,17 +36,16 @@ class VerAula(Screen):
         self.caixa = BoxLayout(orientation='vertical')
 
         #Barra de navegação
-        self.navbar = LayoutColor(bgcolor=(0,0,1,1),orientation='horizontal', size_hint=(1, 0.15), padding=10)
-
-        #Adições na Navbar
-        self.navbar.add_widget(SrcButton('main', 'right', text='<-- Voltar', size_hint=(0.3, 1), font_size=self.navbar.height/4))
-        self.navbar.add_widget(Widget(size_hint=(0.4, 1)))
-        self.texto_navbar = Label(
-            text=self.texto, 
-            size_hint=(0.3, 1), 
-            font_size=self.navbar.height/4
-            )
-        self.navbar.add_widget(self.texto_navbar)
+        self.navbar = Navbar(
+            self.texto,
+            (0.4,1),
+            'main',
+            'right',
+            'app/resources/voltar.png',
+            bgcolor=(0,0,1,1),
+            orientation='horizontal', 
+            size_hint=(1, 0.15), 
+            padding=10)
         
         #Espaço para campos da tabela aula e seções
         self.boxaula = BoxLayout(orientation='vertical', size_hint=(1, 0.9), padding=8, spacing=15)

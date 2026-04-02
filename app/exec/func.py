@@ -1,3 +1,4 @@
+#De 00:00 para 0000
 def duracao_aula(inicio, fim):
     h1, m1 = map(int, inicio.split(":"))
     h2, m2 = map(int, fim.split(":"))
@@ -7,6 +8,7 @@ def duracao_aula(inicio, fim):
 
 #=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/
 
+#De 0000 para 0h0min
 def formatar_duracao(minutos):
     horas = minutos // 60
     mins = minutos % 60
@@ -66,6 +68,7 @@ def cortar_texto(texto, limite=40):
 
 #=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/=/
 
+#De 0h0min para 0000
 def text_to_min(text):
     texto = text.strip()
     horas = 0
@@ -85,3 +88,17 @@ def text_to_min(text):
         minutos = int(texto.replace("min", ""))
 
     return horas * 60 + minutos
+
+#De 0000 para 00:00
+def num_to_time(tempo):
+    horas = tempo // 60
+    minutos = tempo % 60
+    if horas < 10:
+        str_hora = f'0{horas}'
+    else:
+        str_hora = str(horas)
+    if minutos < 10:
+        str_min = f'0{minutos}'
+    else:
+        str_min = str(minutos)
+    return f'{str_hora}:{str_min}:00'

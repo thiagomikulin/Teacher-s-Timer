@@ -9,10 +9,12 @@ from kivy.uix.widget import Widget
 #Interface
 from app.interface.caixa.layoutcolor import LayoutColor
 from app.interface.texto.textoaulas import TextoAulas
-from app.interface.botao.botaovereditar import BotaoVerEditar
-from app.interface.botao.deleteaula import DeleteAula
+from app.interface.caixa.navbar import Navbar
 
 #Botões
+from app.interface.botao.botaovereditar import BotaoVerEditar
+from app.interface.botao.deleteaula import DeleteAula
+from app.interface.botao.botaolistarelatorios import BotaoListaRelatorio
 from app.interface.botao.srcbutton import SrcButton
 
 #Funções
@@ -36,12 +38,7 @@ class TelaPrincipal(Screen):
         )
 
         # Barra de navegação
-        self.navbar = LayoutColor(
-            bgcolor=(0,0,1,1), #Cor de fundo
-            orientation='horizontal', #Orientação da barra (esquerda - direita)
-            padding=15, #Espaçamento dos itens filho
-            size_hint=(1, 0.15) #Tamanho (baseado em porcentagem da tela)
-        )
+
 
         # Aulas existentes
         self.caixa_aulas = BoxLayout(
@@ -61,16 +58,17 @@ class TelaPrincipal(Screen):
     #------------------------------------------------------------------------------------------------------------------------------------
 
         # Barra de navegação - config
-        self.navbar.add_widget(Label(text="Teacher's Timer", size_hint=(0.3, 1),font_size = self.navbar.height/4)) #Título do App
-        self.navbar.add_widget(Widget(size_hint=(0.4, 1))) #Widget de espaçamento
-        self.add_aula = SrcButton(
-            'novaaula', #Caminho da nova janela
-            'left', #Direção pela qual vai
-            text='Criar nova Aula', #Texto do botão
-            size_hint=(0.3, 1), #Tamanho relativo à navbar
-            font_size = self.height/5
-        )
-        self.navbar.add_widget(self.add_aula)
+        self.navbar = Navbar(
+            "Teacher's Timer", 
+            (0.4, 1), 
+            'novaaula', 
+            'left', 
+            'app/resources/create_new.png',
+            bgcolor=(0,0,1,1), #Cor de fundo
+            orientation='horizontal', #Orientação da barra (esquerda - direita)
+            padding=15, #Espaçamento dos itens filho
+            size_hint=(1, 0.15) #Tamanho (baseado em porcentagem da tela)
+            ,)
 
     #------------------------------------------------------------------------------------------------------------------------------------
 
@@ -161,11 +159,14 @@ class TelaPrincipal(Screen):
             #Opções de edição da aula
             opcoes = BoxLayout(orientation='horizontal', size_hint_x = 0.2)
             #Iniciar
-            opcoes.add_widget(BotaoVerEditar('startaula', 'left', aula['ID'], id_view, text='Iniciar Aula',font_size = opcoes.height/5))
+            opcoes.add_widget(BotaoVerEditar('startaula', 'left', aula['ID'], id_view, source='app/resources/play.png', height = opcoes.height/6))
             #Editar
-            opcoes.add_widget(BotaoVerEditar('editaula', 'left', aula['ID'], id_view, text='Editar aula', font_size = opcoes.height/5)) #Precisa ter index no botão, para
+            opcoes.add_widget(BotaoVerEditar('editaula', 'left', aula['ID'], id_view, source='app/resources/edit.png', height = opcoes.height/6)) #Precisa ter index no botão, para
+            #Ver r
+            opcoes.add_widget(BotaoListaRelatorio(self.banco, aula['ID'], id_view, destino='listarelatorio',direcao='left', height = opcoes.height/6, ))
+            
             #Excluir
-            botao_excluir = DeleteAula(id=aula["ID"], banco=self.banco,text='Excluir', font_size = opcoes.height/5)
+            botao_excluir = DeleteAula(id=aula["ID"], banco=self.banco,text='Excluir', font_size = opcoes.height/6)
             opcoes.add_widget(botao_excluir)
 
             #Incremento do id do usuário
