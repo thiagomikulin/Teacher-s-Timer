@@ -1,7 +1,7 @@
 import sqlite3
 from datetime import datetime
 
-from app.exec.func import valido, duracao_aula
+from app.exec.func import valido, duracao_aula_to_min
 
 class BdAulas:
     #Ao inicializar a classe, conecta com o arquivo e cria/conecta com as tabelas
@@ -42,7 +42,7 @@ class BdAulas:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             aula_id INTEGER,
             data DATE,
-            tempo_total INTEGER,
+            tempo_restante INTEGER,
             tempo_planejado INTEGER,
             observacoes TEXT,
             FOREIGN KEY(aula_id) REFERENCES aulas(id) ON DELETE CASCADE
@@ -52,15 +52,17 @@ class BdAulas:
         self.conn.execute("""
         CREATE TABLE IF NOT EXISTS relatorio_sessao (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT,
             relatorio_id INTEGER,
             sessao_id INTEGER,
-            tempo_total INTEGER,
+            tempo_restante INTEGER,
             tempo_planejado INTEGER,
+            cor TEXT,
             FOREIGN KEY(relatorio_id) REFERENCES relatorio_aula(id) ON DELETE CASCADE
-            FOREIGN KEY(sessao_id) REFERENCES sessoes(id) ON DELETE CASCADE
         )
         """)
 
+    
 #AULAS
     #Create
     def add_aula(self, nome, inicio, fim, cor):
@@ -93,23 +95,40 @@ class BdAulas:
         ORDER BY id
         """)
         dados = cursor.fetchall()
-        return [dict(linha) for linha in dados]
+
+        colunas = [desc[0] for desc in cursor.description]
+        colunas.append('Opções')
+        colunas.remove('Inicio')
+        colunas.remove('Fim')
+        colunas.insert(2, 'Horário')
+        colunas.insert(3, 'Tempo')
+
+        retorno = [dict(linha) for linha in dados]
+        for i in retorno:    
+            i['Opções'] = ['Iniciar Aula', 'Editar Aula', 'Relatório Aula', 'Excluir Aula']
+
+        return colunas, retorno
     
     def get_aula_x(self, id):
         cursor = self.conn.cursor()
         cursor.execute("""
-        SELECT id, nome, inicio, fim, cor
+        SELECT 
+            id AS ID, 
+            nome AS Nome, 
+            inicio AS Inicio, 
+            fim AS Fim, 
+            cor AS Cor
         FROM aulas
         WHERE id = ?
         ORDER BY id
         """, (str(id),))
         dado = cursor.fetchone()
-        return dict(dado) if dado else None
+        retorno = dict(dado) if dado else None
+        colunas = [desc[0] for desc in cursor.description]
+        return colunas, retorno
 
     #Update
     def update_aula(self, id, novo_titulo, novo_inicio, novo_fim, nova_cor):
-
-
         if not novo_titulo or not novo_inicio or not novo_fim:
             raise ValueError("Campos obrigatórios vazios")
 
@@ -136,20 +155,20 @@ class BdAulas:
 
     def add_sessao(self, dados:dict):
 
-        obrigatorios = ['aula_id', 'nome', 'inicio', 'fim', 'cor']
+        obrigatorios = ['ID da Aula', 'Nome', 'Inicio', 'Fim', 'Cor']
 
         for chave in obrigatorios:
             if chave not in dados:
                 raise ValueError(f'Falta a chave {chave}')
 
-        if dados["aula_id"] <= 0:
+        if dados["ID da Aula"] <= 0:
             return 
 
-        aula_id = dados["aula_id"]
-        nome = dados["nome"]
-        inicio = dados["inicio"]
-        fim = dados["fim"]
-        cor = dados["cor"]
+        aula_id = dados["ID da Aula"]
+        nome = dados["Nome"]
+        inicio = dados["Inicio"]
+        fim = dados["Fim"]
+        cor = dados["Cor"]
 
         #Validação de existência
         if not nome or not inicio or not fim:
@@ -169,11 +188,32 @@ class BdAulas:
         return cursor.lastrowid
 
     def get_sessoes(self, aula_id):
-        result_query = self.conn.execute(
-            "SELECT * FROM sessoes WHERE aula_id = ? ORDER BY inicio",
+        cursor = self.conn.cursor()
+        cursor.execute(
+            """
+            SELECT
+                id AS "ID",
+                aula_id AS "ID da Aula",
+                nome AS "Nome",
+                inicio AS "Inicio",
+                fim AS "Fim",
+                cor AS "Cor"
+            FROM sessoes WHERE aula_id = ? ORDER BY inicio
+            """,
             (aula_id,)
-        ).fetchall()
-        return [dict(row) for row in result_query]
+        )
+        dados = cursor.fetchall()
+        if not dados:
+            colunas = ['ID', 'Nome', 'Inicio', 'Fim', 'Cor',]
+        else:
+            colunas = [desc[0] for desc in cursor.description]
+        colunas.insert(colunas.index('Fim')+1, 'Tempo')
+        colunas.insert(colunas.index('Cor')+1, 'Opções')
+        retorno = [dict(row) for row in dados]
+        for i in retorno:
+            i['Tempo'] = '0h0'
+            i['Opções'] = ['Excluir Sessão']
+        return colunas, retorno
     
     def get_sessao_x(self, id):
         cursor = self.conn.cursor()
@@ -184,18 +224,18 @@ class BdAulas:
         return dict(resultado) if resultado else None
 
     def update_sessoes(self, dados:dict):
-        obrigatorios = ['id','aula_id', 'nome', 'inicio', 'fim', 'cor']
+        obrigatorios = ['ID','ID da Aula', 'Nome', 'Inicio', 'Fim', 'Cor']
 
         for chave in obrigatorios:
             if chave not in dados:
                 raise ValueError(f'Falta a chave {chave}')
 
-        id = dados['id']
-        aula_id = dados["aula_id"]
-        nome = dados["nome"]
-        inicio = dados["inicio"]
-        fim = dados["fim"]
-        cor = dados["cor"]
+        id = dados['ID']
+        aula_id = dados["ID da Aula"]
+        nome = dados["Nome"]
+        inicio = dados["Inicio"]
+        fim = dados["Fim"]
+        cor = dados["Cor"]
 
 
         if not nome or not inicio or not fim:
@@ -233,40 +273,81 @@ class BdAulas:
 
 #RELATÓRIOS AULA
     #Create
-    def criar_relatorio_aula(self, dados_aula, tempo_use:int):
-        aula_id = dados_aula['id']
-        tempo_usado = tempo_use
-        print(tempo_usado)
-        tempo_total = duracao_aula(dados_aula['inicio'], dados_aula['fim'])
+    def criar_relatorio_aula(self, dados_aula):
+        aula_id = dados_aula['ID da Aula']
+        tempo_restante = dados_aula['Tempo Restante']
+        tempo_planejado = dados_aula['Tempo Planejado']
         data = datetime.today().strftime('%Y-%m-%d')
         cursor = self.conn.cursor()
         cursor.execute("""
-        INSERT INTO relatorio_aula (aula_id, data, tempo_total, tempo_planejado) VALUES (?, ?, ?, ?)
-        """, (aula_id, data, tempo_total, tempo_usado))
+        INSERT INTO relatorio_aula (aula_id, data, tempo_restante, tempo_planejado) VALUES (?, ?, ?, ?)
+        """, (aula_id, data, tempo_restante, tempo_planejado, ))
         self.conn.commit()
         return cursor.lastrowid
 
     #Read
     def get_relatorios_aula(self, aula_id):
         cursor = self.conn.cursor()
-        cursor.execute("""SELECT * FROM relatorio_aula WHERE aula_id = ?""", (aula_id,))
+        cursor.execute("""
+        SELECT 
+            id AS ID,
+            aula_id AS "ID da Aula",
+            data AS "Data",
+            tempo_planejado AS "Tempo Planejado",
+            tempo_restante AS "Tempo Restante"
+        FROM relatorio_aula WHERE aula_id = ?""", (aula_id,))
         dados_aula = cursor.fetchall()
-        return [dict(linha) for linha in dados_aula] if dados_aula else None
+        colunas = [desc[0] for desc in cursor.description]
+        colunas.append('Tempo Total')
+        colunas.append('Opções')
+        retorno = [dict(linha) for linha in dados_aula] if dados_aula else None
+        if retorno:
+            for i in retorno:
+                i['Opções'] = ['Ver Relatório', 'Excluir Relatório']
+        return colunas, retorno
+    
+    def get_relatorio_x(self, relatorio_id):
+        cursor = self.conn.cursor()
+        cursor.execute("""
+            SELECT
+                au.nome AS 'Nome Aula',
+                au.cor AS 'Cor',
+                ra.data AS 'Data',
+                ra.tempo_restante AS 'Tempo Restante (segundos)',
+                ra.tempo_planejado AS 'Tempo Planejado (minutos)'
+            from aulas au
+            INNER JOIN relatorio_aula ra 
+            ON au.id = ra.aula_id 
+            WHERE ra.id = ?
+        """, (relatorio_id,))
+        dados = cursor.fetchone()
+        return dict(dados) if dados else None
 
     #Delete
+
+    def delete_relatorio(self, relatorio_id):
+        cursor = self.conn.cursor()
+        cursor.execute("""
+            DELETE FROM relatorio_aula
+            WHERE id = ?
+        """, (relatorio_id,))
+        self.conn.commit()
     #Update (só das observações)
 
 #RELATÓRIOS SESSÕES
     #Create
     def criar_relatorio_sessoes(self, id_relatorio_bd, dados_relatorio):
         cursor = self.conn.cursor()
-        for sessao in dados_relatorio:
-            sessao_bd = self.get_sessao_x(sessao['id'])
-            tempo_planejado = duracao_aula(sessao_bd['inicio'], sessao_bd['fim'])
+        for sessao in dados_relatorio['Sessões']:
+            nome = sessao['Nome']
+            id_sessao = sessao['ID Sessão']
+            tempo_restante = sessao['Tempo Restante']
+            tempo_planejado = sessao['Tempo Planejado']
+            cor = sessao['Cor']
             cursor.execute("""INSERT INTO relatorio_sessao 
-                       (relatorio_id, sessao_id, tempo_total, tempo_planejado)
-                       VALUES (?, ?, ?, ?)
-            """, (id_relatorio_bd, sessao['id'], sessao['tempo_total'], tempo_planejado))
+                       (nome, relatorio_id, sessao_id, tempo_restante, tempo_planejado, cor)
+                       VALUES (?, ?, ?, ?, ?, ?)
+            """, (nome, id_relatorio_bd, id_sessao, tempo_restante , tempo_planejado, cor))
             self.conn.commit()
 
 
@@ -274,12 +355,22 @@ class BdAulas:
     def get_relatorio_sessoes(self, relatorio_id):
         cursor=self.conn.cursor()
         cursor.execute("""
-            SELECT * FROM relatorio_sessao rs
-            INNER JOIN sessoes se
-            on rs.sessao_id = se.id
-            WHERE rs.relatorio_id=?
+            SELECT 
+                rs.id AS 'ID',
+                rs.nome AS 'Nome',
+                rs.tempo_planejado AS 'Tempo Planejado',
+                rs.tempo_restante AS 'Tempo Restante',                
+                rs.cor AS 'Cor'
+            FROM relatorio_sessao rs
+            where rs.relatorio_id = ?
             """, (relatorio_id, ))
         res = cursor.fetchall()
-        return [dict(linha) for linha in res]
+        retorno = [dict(linha) for linha in res]
+        if len(retorno) < 1:
+            colunas = ['Nome Sessão', 'Tempo Restante', 'Tempo Planejado', 'Cor']
+        else:
+            colunas = [desc[0] for desc in cursor.description]
+        colunas.append('Tempo Total')
+        return colunas, retorno
         
     #Delete

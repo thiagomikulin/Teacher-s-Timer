@@ -4,8 +4,8 @@ from app.interface.botao.srcbutton import SrcButton
 
 #BotaoVerEditar (para levar à tela de edição, com o id da aula)
 class BotaoVerEditar(SrcButton):
-    def __init__(self, destino, direcao, aula_id, ident_view, **kwargs):
-        super().__init__(destino, direcao, **kwargs)
+    def __init__(self, aula_id, ident_view, **kwargs):
+        super().__init__(**kwargs)
         self.aula_id = aula_id
         self.ident_view = ident_view
 
@@ -22,4 +22,3 @@ class BotaoVerEditar(SrcButton):
         nova_tela.ident_view = self.ident_view
         
         super().on_press()
-        nova_tela.recarregar_id_view()

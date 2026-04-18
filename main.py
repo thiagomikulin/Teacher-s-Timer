@@ -4,9 +4,6 @@ from kivy.config import Config
 from kivy.core.window import Window
 from kivy.utils import platform
 
-if platform == 'win' or platform == 'linux' or platform == 'macosx':
-    Window.size = (750, 800)
-
 #Banco
 from app.banco.banco import BdAulas
 
@@ -18,15 +15,19 @@ from app.telas.editaraula import EditarAula
 from app.telas.iniciaraula import IniciarAula
 from app.telas.relatorio import Relatorio
 
+#Se estiver no PC, tamanho da janela fixo
+if platform == 'win' or platform == 'linux' or platform == 'macosx':
+    dinamico = False
+else:
+    dinamico = True
+
 #Desabiilita mouse debug
 Config.set('input', 'mouse', 'mouse,multitouch_on_demand')
 
-Window.minimum_width = 750
-Window.minimum_height = 300
 
+Config.set('graphics','width','360')
+Config.set('graphics','height','640')
 Config.set('graphics', 'resizable', '0')
-
-Window.always_on_top = True
 
 #Tela sempre no topo
 Window.always_on_top = True
@@ -49,6 +50,12 @@ class Aplicativo(App):
         sm.add_widget(Relatorio(name='relatorio', banco=banco))
         sm.current = 'main'
         return sm
+
+    def get_layout_mode(*args):
+        if Window.width < 600:
+            return 'mobile'
+        else:
+            return 'desktop'
     
 
 app = Aplicativo()

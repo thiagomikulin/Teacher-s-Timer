@@ -8,13 +8,16 @@ de pegar o tempo atual em segundos)
 
 class Tempo:
     def __init__(self, bloco, on_update=None, on_troca=None, on_save=None):
-        #Lista da qual irá tirar os tempos
+
+        #Lista/dict da qual irá tirar os tempos
         self.bloco = bloco
+
         #Índice de leitura dos tempos
         self.index = 0
 
         #Flag de tempo rodando
         self.rodando = False
+
         #Início atual do bloco (em formato time) - em que horário iniciou?
         self.inicio = 0
         #Fim do ciclo do bloco (em formato time) - em que horário pausou?
@@ -33,8 +36,10 @@ class Tempo:
 
     # ▶️ iniciar
     def iniciar(self):
+        #Se não estiver rodando
         if not self.rodando:
-            if self.inicio == 0:
+            #Se for o primeiro item, e o tempo de início ainda não tiver sido alterado, configura o tempo de início geral
+            if self.index == 0 and self.inicio == 0:
                 self.inicio_geral = time.time()
             self.rodando = True
             #Ao iniciar ==> tempo atual - 0
@@ -62,9 +67,9 @@ class Tempo:
         else:
             bloco = self.bloco
 
-        #Quanto tempo desde o início do cálculo
+        #Tempo que passou desde o início (na atualização!!!!)
         tempo_decorrido = time.time() - self.inicio
-        # Cálculo de segundos da aula
+        # Cálculo de SEGUNDOS da aula
         duracao = self._duracao(bloco)
         #Tempo decorrido da aula
         restante = int(duracao - tempo_decorrido)
@@ -90,12 +95,15 @@ class Tempo:
 
         elif self.index == len(self.bloco) - 1:
             self.index += 1
+
+            if self.on_troca:
+                self.on_troca(self.bloco[self.index])
                         
 
     # duração em segundos (diferente do padrão do func - pega da sessão & retorna em SEGUNDOS)
     def _duracao(self, sessao):
-        h1, m1 = map(int, sessao["inicio"].split(":"))
-        h2, m2 = map(int, sessao["fim"].split(":"))
+        h1, m1 = map(int, sessao["Inicio"].split(":"))
+        h2, m2 = map(int, sessao["Fim"].split(":"))
 
         return (h2*60 + m2 - (h1*60 + m1)) * 60
 
