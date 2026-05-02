@@ -1,29 +1,24 @@
-
-from kivy.app import App
-from kivy.properties import NumericProperty
-from kivy.core.window import Window
-from kivy.metrics import dp, sp
-from kivy.uix.scrollview import ScrollView
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.label import Label
+from kivy.metrics import sp, dp
 from kivy.uix.textinput import TextInput
 from kivy.uix.popup import Popup
 
+from app.exec.func import duracao_aula_to_min, format_data, formatar_duracao_from_min, hex_to_rgba, min_to_sec, num_to_tempo_total, valido
+from app.interface.botao.botaolistarelatorios import BotaoListaRelatorio
 from app.interface.botao.botaorelatorio import BotaoRelatorio
+from app.interface.botao.botaovereditar import BotaoVerEditar
+from app.interface.botao.deleteaula import DeleteAula
 from app.interface.botao.deleterelatorio import DeleteRelatorio
 from app.interface.botao.deletesessao import DeleteSessao
 from app.interface.caixa.layoutcolor import LayoutColor
 from app.interface.input.cordropdown import CorDropDown
 from app.interface.texto.textoaulas import TextoAulas
-from app.interface.botao.botaolistarelatorios import BotaoListaRelatorio
-from app.interface.botao.botaovereditar import BotaoVerEditar
-from app.interface.botao.deleteaula import DeleteAula
+from kivy.properties import NumericProperty
 
-from app.exec.func import hex_to_rgba, formatar_duracao_from_min, duracao_aula_to_min, cortar_texto, format_data, min_to_sec, num_to_tempo_total, valido
+class ListaScroll(BoxLayout):
 
-class TabelaScroll(BoxLayout):
-
-    #Declarada para ser lida pelo bind da caixasessoes
     soma_tempo_sessoes = NumericProperty(0)
 
     def __init__(self, banco, tela, editavel, lista_desc, lista, **kwargs):
@@ -39,123 +34,30 @@ class TabelaScroll(BoxLayout):
 
         self.lista_desc = lista_desc
         self.lista = lista
-
-        self.descricao = LayoutColor(
-            bgcolor=(0.3, 0.3, 0.3,0.2),    #Fundo cinza
-            color=(0.5,0.5,0.5,1),                #Borda branca
-            width=2 ,                       #Largura da borda 1
-            orientation='horizontal',       #Orientação da caixa-chave (esquerda - direita)
-            size_hint=(1, None),            #Sem proporção de altura
-            height=dp(56),                  #Altura em density-independent pixels
-        )
-                
+    
         self.scroll = ScrollView(size_hint=(1, 0.8))
 
         self.caixa_lista = BoxLayout(orientation='vertical', size_hint=(1, None))
         self.caixa_lista.bind(minimum_height=self.caixa_lista.setter('height'))
 
         self.scroll.add_widget(self.caixa_lista)
-        self.add_widget(self.descricao)
-        self.add_widget(self.scroll)
-
-    def update_lista(self, cabecalho, lista):
-        self.descricao.clear_widgets()
+        self.add_widget(self.scroll)        
+    
+    def update_lista(self, lista):
         self.caixa_lista.clear_widgets()
-        self.lista_desc = cabecalho
         self.lista = lista
 
-        self.criar_cabeçalho()
         #Se não tiver aulas, adiciona no caixa_aulas um label que não tem aulas cadastradas
         if not self.lista:
             self.caixa_lista.add_widget(Label(text='Nenhum item cadastrado na lista', font_size=sp(14), pos_hint={'center_y':0.5}))
         else:
             #(Re)cria a listagem de aulas 
             self.criar_lista(self.lista)
-            
-
-    def criar_cabeçalho(self, ):
-        #A ideia é que a soma de todos os tamanhos SEMPRE feche 1
-            #Aula - ID (0.05), Nome(0.4), Horário(0.2), Tempo(0.2), Opções(0.25)
-            if 'Horário' in self.lista_desc:
-                for desc in self.lista_desc:
-                    if desc == 'ID':
-                        tamanho = 0.05
-                    elif desc == 'Nome':
-                        tamanho = 0.4
-                    elif desc == 'Horário':
-                        tamanho = 0.2
-                    elif desc == 'Tempo':
-                        tamanho = 0.1
-                    elif desc == 'Opções':
-                        tamanho = 0.25
-                    else:
-                        continue
-                    self.descricao.add_widget(TextoAulas(wrap=True, bordas=(0.5,0.5,0.5,1),text=desc, halign='center', size_hint_x=tamanho, font_size=sp(14)))
-
-            #Sessões - ID, Nome, Inicio, Fim, Tempo, Cor, Opções
-            elif 'Inicio' in self.lista_desc:
-                for desc in self.lista_desc:
-                    if desc == 'ID':
-                        tamanho = 0.05
-                    elif desc == 'Nome':
-                        tamanho = 0.35
-                    elif desc == 'Inicio':
-                        tamanho = 0.1
-                    elif desc == 'Fim':
-                        tamanho = 0.1
-                    elif desc == 'Tempo':
-                        tamanho = 0.1
-                    elif desc == 'Cor':
-                        tamanho = 0.15
-                    elif desc == 'Opções':
-                        tamanho = 0.15
-                    else:
-                        continue
-                    self.descricao.add_widget(TextoAulas(wrap=True, bordas=(0.5,0.5,0.5,1),text=desc, halign='center', size_hint_x=tamanho, font_size=sp(14)))
-
-            #Relatório - ID, Data, Tempo Planejado, Tempo Restante, Opções
-            elif 'Data' in self.lista_desc:
-                for desc in self.lista_desc:
-                    if desc == 'ID':
-                        tamanho = 0.05
-                    elif desc == 'Data':
-                        tamanho = 0.2
-                    elif desc == 'Tempo Planejado':
-                        tamanho = 0.2
-                    elif desc == 'Tempo Restante':
-                        tamanho = 0.2
-                    elif desc == 'Opções':
-                        tamanho = 0.25
-                    elif desc == 'Tempo Total':
-                        tamanho = 0.2
-                    else:
-                        continue
-                    self.descricao.add_widget(TextoAulas(wrap=True, bordas=(0.5,0.5,0.5,1),text=desc, halign='center', size_hint_x=tamanho, font_size=sp(14)))
-
-            #Relatório - Sessões - ID, Nome, Tempo Planejado, Tempo Restante
-            else:
-                for desc in self.lista_desc:
-                    if desc == 'ID':
-                        tamanho = 0.05
-                    elif desc == 'Nome':
-                        tamanho = 0.4
-                    elif desc == 'Tempo Planejado':
-                        tamanho = 0.2
-                    elif desc == 'Tempo Restante':
-                        tamanho = 0.2
-                    elif desc == 'Tempo Total':
-                        tamanho = 0.2
-                    else:
-                        continue
-                    self.descricao.add_widget(TextoAulas(wrap=True, bordas=(0.5,0.5,0.5,1),text=desc, halign='center', size_hint_x=tamanho, font_size=sp(14)))
-
-            
 
     def criar_lista(self, lista):
         id_view = 1
         for i, item in enumerate(lista):
-
-#-------------------------------------------------------------------------------------------------------------------------------------------
+            
             #Definição da cor
             if 'Cor' in item and not 'Tempo' in item:
                 cor = item['Cor']
@@ -165,109 +67,86 @@ class TabelaScroll(BoxLayout):
             caixa_aula = LayoutColor(
                 color=(1,1,1,1),
                 bgcolor=hex_to_rgba(cor),
-                orientation='horizontal', 
+                orientation='vertical', 
                 size_hint_y=None, 
-                height=dp(56)
+                height=dp(120)
             )
 
-#-------------------------------------------------------------------------------------------------------------------------------------------
-            #Id do item
-            caixa_aula.add_widget(
-                TextoAulas(
-                    text=str(id_view),
-                    halign='center', 
-                    font_size=sp(12), 
-                    size_hint_x = 0.05
-                )
-            )
+#----------------------------------------------------------------------------------------------------------------------------------
+            #Caixa 1 - ID e Nome
+            caixa_identificador = BoxLayout(orientation='horizontal')
 
-#-------------------------------------------------------------------------------------------------------------------------------------------
+            #ID
+            caixa_id = TextoAulas(
+                        text=f'{str(id_view)}',
+                        halign='center',
+                        size_hint=(0.3, 1)
+                    )
+            caixa_identificador.add_widget(caixa_id)
 
-            #Nome da aula
             if 'Nome' in item:
                 if self.editavel == False:
-                    caixa_aula.add_widget( 
-                        TextoAulas( 
-                            text=cortar_texto(item['Nome']), 
-                            font_size=sp(10), 
-                            size_hint_x = 0.4
-                        ) 
-                    )
+                    caixa_id.text += f' - {item["Nome"]}'
                 else:
                     #Nome da sessão
                     nome = TextInput(
                         text=item["Nome"], 
-                        size_hint_x=0.35, 
-                        font_size=sp(12), 
+                        size_hint=(0.3, 1), 
+                        hint_text='Título da sessão',
                         multiline=False, 
                         write_tab=False,
                         use_bubble = True,
                         use_handles = True
                     )
                     nome.bind(text=lambda instance, value, i=i: self.atualizar_campo(i, "Nome", value)) #Atualiza automaticamente na lista sessoes_push
-                    caixa_aula.add_widget(nome)
-                     
-#-------------------------------------------------------------------------------------------------------------------------------------------
+                    nome.bind(focus=self.on_textinput_focus)  # Novo binding
+                    caixa_identificador.add_widget(nome)
 
-            #Data do relatório
+                        #Data do relatório
             if 'Data' in item:
-                caixa_aula.add_widget(
-                    TextoAulas(
-                        text=format_data(item['Data']),
-                        size_hint_x=0.2,
-                        font_size=sp(12)
-                    )
-                )
+                caixa_id.text += f' - {format_data(item["Data"])}'
+
+            caixa_aula.add_widget(caixa_identificador)
+
+#-----------------------------------------------------------------------------------------------------------------------------------            
+
+            #Caixa 2 - Horários, tempo planejado, tempo restante
+            caixa_horarios = BoxLayout(orientation='horizontal')
 
             if 'Tempo Planejado' in item:
-                caixa_aula.add_widget(
+                caixa_horarios.add_widget(
                     TextoAulas(
-                        text=num_to_tempo_total( min_to_sec( item['Tempo Planejado'] ) ),
-                        size_hint_x=0.2,
+                        text=f'Tempo Planejado: {num_to_tempo_total( min_to_sec( item["Tempo Planejado"] ))}',
+                        size_hint_x=0.3,
                         font_size=sp(12)
                     )
                 )
 
             if 'Tempo Restante' in item:
-                caixa_aula.add_widget(
+                caixa_horarios.add_widget(
                     TextoAulas(
-                        text=num_to_tempo_total(item['Tempo Restante']),
+                        text=f'Tempo Restante: {num_to_tempo_total( item["Tempo Restante"] )}',
+                        size_hint_x=0.3,
+                        font_size=sp(12)
+                    )
+                )
+                caixa_horarios.add_widget(
+                    TextoAulas(
+                        text=f'Tempo Utilizado: {num_to_tempo_total(min_to_sec(item["Tempo Planejado"]) - item["Tempo Restante"])}',
                         size_hint_x=0.2,
                         font_size=sp(12)
                     )
                 )
-                caixa_aula.add_widget(
-                    TextoAulas(
-                        text=num_to_tempo_total(min_to_sec(item['Tempo Planejado']) - item['Tempo Restante']),
-                        size_hint_x=0.2,
-                        font_size=sp(12)
-                    )
-                )
-                
-    
-
-
-#-------------------------------------------------------------------------------------------------------------------------------------------
-
-            #Horários da aula e tempo total (só se tiver inicio e fim)
+            
+            #Horários da aula & tempo total (só se tiver inicio e fim) 
+            #Tempo de aula
             if all(chave in item for chave in ['Inicio', 'Fim']):
                 if self.editavel == False:
-                    caixa_aula.add_widget(
+                    caixa_horarios.add_widget(
                         TextoAulas(
-                            text=f'({item["Inicio"]} - {item["Fim"]})', 
+                            text=f'{item["Inicio"]} - {item["Fim"]} - ({formatar_duracao_from_min(duracao_aula_to_min(item["Inicio"], item["Fim"]))})', 
                             halign='center', 
-                            font_size=sp(12), 
-                            size_hint_x = 0.2
                         )
-                    )
-                    #Tempo de aula
-                    caixa_aula.add_widget(
-                        TextoAulas(
-                            text=formatar_duracao_from_min(duracao_aula_to_min(item["Inicio"], item["Fim"])), 
-                            halign='center', 
-                            font_size=sp(12), 
-                            size_hint_x = 0.1
-                        ) 
                     )
                 else:
 
@@ -283,7 +162,8 @@ class TabelaScroll(BoxLayout):
                         use_handles = True
                     )
                     inicio.bind(text=lambda instance, value, i=i: self.atualizar_campo(i, "Inicio", value))
-                    caixa_aula.add_widget(inicio)
+                    inicio.bind(focus=self.on_textinput_focus)  # Novo binding
+                    caixa_horarios.add_widget(inicio)
 
                     #Fim da sessão
                     fim = TextInput(
@@ -298,22 +178,23 @@ class TabelaScroll(BoxLayout):
                     )
                 
                     fim.bind(text=lambda instance, value, i=i: self.atualizar_campo(i, "Fim", value))
-                    caixa_aula.add_widget(fim)
+                    fim.bind(focus=self.on_textinput_focus)  # Novo binding
+                    caixa_horarios.add_widget(fim)
 
                     total = Label(text='0h0', size_hint_x=0.1, font_size=sp(12))
                     inicio.bind(text=lambda instance, value, i=i: self.atualizar_duracao_total_sessao(i, total, inicio.text, fim.text, 'edit'))
                     fim.bind(text=lambda instance, value, i=i: self.atualizar_duracao_total_sessao(i, total, inicio.text, fim.text, 'edit'))
-                    caixa_aula.add_widget(total)
+                    caixa_horarios.add_widget(total)
 
                     self.atualizar_duracao_total_sessao(i, total, inicio.text, fim.text)
                 
-                
-            
-#-------------------------------------------------------------------------------------------------------------------------------------------
+            caixa_aula.add_widget(caixa_horarios)
+
+#-----------------------------------------------------------------------------------------------------------------------------------            
 
             if 'Cor' in item and 'Tempo' in item:
                 #Cor da sessão
-                cor = CorDropDown(orientation='vertical', size_hint_x=0.15, size_hint_y=None, height=dp(56))
+                cor = CorDropDown(orientation='horizontal', size_hint_x=1, size_hint_y=None, height=dp(30))
                 if not item['Cor']:
                     cor.selecionar_cor(cor.cores[0])
                 else:
@@ -322,15 +203,11 @@ class TabelaScroll(BoxLayout):
                 cor.bind(cor_selecionada=lambda instance, value, i=i: self.atualizar_campo(i, "Cor", value))
                 caixa_aula.add_widget(cor)
 
-#-------------------------------------------------------------------------------------------------------------------------------------------
+#-----------------------------------------------------------------------------------------------------------------------------------
 
             #Opções de edição da aula
             if 'Opções' in item:
-                if len(item['Opções']) < 2:
-                    tamanho = 0.15
-                else:
-                    tamanho = 0.25
-                opcoes = BoxLayout(orientation='horizontal', size_hint_x = tamanho)
+                opcoes = BoxLayout(orientation='horizontal')
                 #Iniciar
                 for opcao in item['Opções']:
                     if 'Iniciar Aula' in opcao:
@@ -340,7 +217,7 @@ class TabelaScroll(BoxLayout):
                             destino='startaula', 
                             direcao='left', 
                             source='app/resources/play.png', 
-                            height = opcoes.height/6))
+                            height = opcoes.height))
                     if 'Editar Aula' in opcao:    
                         #Editar
                         opcoes.add_widget(BotaoVerEditar(
@@ -349,7 +226,7 @@ class TabelaScroll(BoxLayout):
                             destino='editaula', 
                             direcao='left', 
                             source='app/resources/edit.png', 
-                            height = opcoes.height/6)) #Precisa ter index no botão, para
+                            height = opcoes.height)) #Precisa ter index no botão, para
                         
                     if 'Relatório Aula' in opcao:
                         #Ver relatórios
@@ -360,14 +237,14 @@ class TabelaScroll(BoxLayout):
                             self.popup_sem_dados,
                             destino='listarelatorio',
                             direcao='left', 
-                            height = opcoes.height/6,
+                            height = opcoes.height,
                             ))
                     if 'Excluir Aula' in opcao:    
                         #Excluir
                         opcoes.add_widget(DeleteAula(
                             item["ID"], #Só pra excluir do BD 
                             self.banco, 
-                            height = opcoes.height/6)
+                            height = opcoes.height)
                         )
                     if 'Ver Relatório' in opcao:
                         opcoes.add_widget(BotaoRelatorio(
@@ -388,10 +265,11 @@ class TabelaScroll(BoxLayout):
                 #Adição dos botões de edição na caixa da aula
                 caixa_aula.add_widget(opcoes)
 
-            #Incremento do id do usuário
-            id_view += 1
 
+#-----------------------------------------------------------------------------------------------------------------------------------            
+            #Adição dos itens na lista
             self.caixa_lista.add_widget(caixa_aula)
+            id_view += 1
     
 #=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
@@ -451,4 +329,8 @@ class TabelaScroll(BoxLayout):
         self.popup_sem_dados.content=popup_content
         self.popup_sem_dados.open()
 
-#{'ID': 1, 'Nome':'Aula 1', 'Início': '09:00', 'Fim': '11:00', 'Cor': '#FF3D3D', 'Opções': ['Iniciar', 'Editar', 'Relatórios', 'Excluir']}
+    def on_textinput_focus(self, instance, value):
+        if not value:  # Quando o TextInput perde o foco
+            self.scroll.do_scroll_x = True  # Reativa o scroll horizontal
+        else:
+            self.scroll.do_scroll_x = False  # Desativa o scroll horizontal para evitar conflitos com o TextInput

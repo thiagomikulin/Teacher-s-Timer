@@ -1,8 +1,11 @@
+from kivy.app import App
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
+from kivy.core.window import Window
 
+from app.interface.caixa.listascroll import ListaScroll
 from app.interface.caixa.navbar import Navbar
 from app.interface.caixa.tabelascroll import TabelaScroll
 
@@ -19,13 +22,14 @@ class ListaRelatorios(Screen):
         self.dados_relatorios = None
 
     def on_pre_enter(self, *args):
+        Window.bind(size=self.carregar_layout)
         if self.aula_id:
             self.carregar_dados_aula()
             self.carregar_layout()
         
         super().on_enter(*args)
 
-    def carregar_layout(self):
+    def carregar_layout(self, *args):
         self.clear_widgets()
         self.caixa_principal = BoxLayout(orientation='vertical')
 
@@ -41,16 +45,31 @@ class ListaRelatorios(Screen):
             padding=10
         )
 
-        self.caixalista = TabelaScroll(
-            self.banco, 
-            'listarelatorios', 
-            False,
-            self.cabecalho, 
-            self.relatorios_aula, 
-            orientation='vertical', 
-            )
+        app = App.get_running_app()
+        self.layout = app.get_layout_mode()
+
+        if self.layout == 'desktop':
+            self.caixalista = TabelaScroll(
+                self.banco, 
+                'listarelatorios', 
+                False,
+                self.cabecalho, 
+                self.relatorios_aula, 
+                orientation='vertical', 
+                )
+            self.caixalista.update_lista(self.cabecalho, self.relatorios_aula)
+        else:
+            self.caixalista = ListaScroll(
+                self.banco, 
+                'listarelatorios', 
+                False,
+                None, 
+                self.relatorios_aula, 
+                orientation='vertical', 
+                )
+            self.caixalista.update_lista(self.relatorios_aula)
         
-        self.caixalista.update_lista(self.cabecalho, self.relatorios_aula)
+            
 
         self.caixa_principal.add_widget(self.navbar)
         self.caixa_principal.add_widget(self.caixalista)

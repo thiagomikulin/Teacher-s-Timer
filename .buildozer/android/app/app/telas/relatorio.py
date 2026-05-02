@@ -3,10 +3,12 @@ from kivy.app import App
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
+from kivy.core.window import Window
 
 #Interface
 from app.interface.caixa.layoutcolor import LayoutColor
 from app.interface.botao.srcbutton import SrcButton
+from app.interface.caixa.listascroll import ListaScroll
 from app.interface.caixa.tabelascroll import TabelaScroll
 from app.interface.caixa.navbar import Navbar
 
@@ -29,6 +31,9 @@ class Relatorio(Screen):
 
     def on_pre_enter(self):
         self.clear_widgets()
+
+        Window.bind(size=self.carregar_layout_aula)
+
         self.carregar_dados_relatorio()
         self.carregar_layout_aula()
         if len(self.dados_relatorio['Sessões']) > 0:
@@ -55,7 +60,7 @@ class Relatorio(Screen):
 
 #----------------------------------------------------------------------------------------------------------------------------------
 
-    def carregar_layout_aula(self):
+    def carregar_layout_aula(self, *args):
         self.caixa = BoxLayout(orientation='vertical')
 
         if self.tela_anterior == 'startaula':
@@ -117,13 +122,25 @@ class Relatorio(Screen):
         self.caixa_aula.add_widget(self.view_planejado)
         self.caixa_aula.add_widget(self.view_diferenca)
         
-        self.view_sessoes = TabelaScroll(
-            self.banco, 
-            'relatorio', 
-            False, 
-            self.cabecalho_sessoes,
-            self.dados_relatorio['Sessões'],
-            orientation='vertical')
+        app = App.get_running_app()
+        self.layout = app.get_layout_mode()
+
+        if self.layout == 'desktop':
+            self.view_sessoes = TabelaScroll(
+                self.banco, 
+                'relatorio', 
+                False, 
+                self.cabecalho_sessoes,
+                self.dados_relatorio['Sessões'],
+                orientation='vertical')
+        else:
+            self.view_sessoes = ListaScroll(
+                self.banco, 
+                'relatorio', 
+                False, 
+                None,
+                self.dados_relatorio['Sessões'],
+                orientation='vertical')
 
         self.caixa.add_widget(self.navbar)
         self.caixa.add_widget(self.caixa_aula)
@@ -132,7 +149,10 @@ class Relatorio(Screen):
 
 
     def carregar_layout_sessoes(self):
-        self.view_sessoes.update_lista(self.cabecalho_sessoes, self.dados_relatorio['Sessões'])
+        if type(self.view_sessoes).__name__ == 'TabelaScroll':
+            self.view_sessoes.update_lista(self.cabecalho_sessoes, self.dados_relatorio['Sessões'])
+        else:
+            self.view_sessoes.update_lista(self.dados_relatorio['Sessões'])
 
 
 

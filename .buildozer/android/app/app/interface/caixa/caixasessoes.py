@@ -1,4 +1,5 @@
 #Kivy
+from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.button import Button
@@ -7,6 +8,7 @@ from kivy.core.window import Window
 from kivy.metrics import dp, sp
 
 #Interface
+from app.interface.caixa.listascroll import ListaScroll
 from app.interface.canva.borderbehavior import BorderBehavior
 
 from app.interface.input.cordropdown import CorDropDown
@@ -34,12 +36,25 @@ class Caixasessoes(BoxLayout, BorderBehavior):
         self.sessoes_pull = [] #O que ele puxa do banco de dados
         self.sessoes_push = [] #O que ele vai empurrar ao banco de dados
         
-        
         super().__init__(**kwargs)
         self.init_border(color=(0,1,0,1), width=2)
-        
+
         #Caixas
         self.caixa = BoxLayout(orientation='vertical', pos_hint={'center_y': 1})
+
+        Window.bind(size=self.update_layout)
+        self.update_layout()
+
+        self.carrega_lista_sessoes(self.aula_id)
+
+        self.add_widget(self.caixa)
+
+
+    def update_layout(self, *args):
+        self.caixa.clear_widgets()
+        app = App.get_running_app()
+        self.layout = app.get_layout_mode()
+
         self.caixa_controle = ControleSessoes(
             callback=self.adicionar_sessao_push,
             orientation='horizontal', 
@@ -47,24 +62,39 @@ class Caixasessoes(BoxLayout, BorderBehavior):
             height=dp(56),)
         self.caixa_controle.bind(tempo_planejado=self.update_tempos)
 
-        #Lista de sessões das aulas
-        self.caixa_lista = TabelaScroll(
-            self.banco, 
-            'editaula', 
-            True, 
-            [], 
-            [], 
-            orientation='vertical', 
-            size_hint=(1, 1)
-        )
-        self.caixa_lista.bind(soma_tempo_sessoes=self.update_tempos)
+        if self.layout == 'desktop':
+            self.caixa_lista = TabelaScroll(
+                self.banco, 
+                'editaula', 
+                True, 
+                self.cabecalho, 
+                self.sessoes_push, 
+                orientation='vertical', 
+                size_hint=(1, 1)
+            )
+        else:
+            self.caixa_lista = ListaScroll(
+                self.banco, 
+                'editaula', 
+                True, 
+                None, 
+                self.sessoes_push, 
+                orientation='vertical', 
+                size_hint=(1, 1)
+            )
 
-        self.carrega_lista_sessoes(self.aula_id)
+
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
+
+        self.update_tempos()
+        self.caixa_lista.bind(soma_tempo_sessoes=self.update_tempos)
 
         self.caixa.add_widget(self.caixa_controle)
         self.caixa.add_widget(self.caixa_lista)
-        self.add_widget(self.caixa)
-
+            
 #-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     
     def carrega_lista_sessoes(self, aula_id):
@@ -78,7 +108,11 @@ class Caixasessoes(BoxLayout, BorderBehavior):
         
         self.caixa_controle.sessao_soma_tempos.text = '0h0'
         
-        self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
+        
 
 #-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
@@ -93,7 +127,10 @@ class Caixasessoes(BoxLayout, BorderBehavior):
             'Cor':'#FF3D3D',
             'Opções':['Excluir Sessão']
         })
-        self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
 
     
     def preencher_tempo(self, final_da_aula):
@@ -116,7 +153,10 @@ class Caixasessoes(BoxLayout, BorderBehavior):
         self.caixa_lista.soma_tempo_sessoes = 0
         self.sessoes_pull = []
         self.sessoes_push = []
-        self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
 
 #-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 

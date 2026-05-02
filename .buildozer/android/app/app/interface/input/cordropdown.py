@@ -61,13 +61,17 @@ class CorDropDown(BoxLayout):
     
     def toggle_hor(self, *args):
         if self.grid.size_hint_x == 0:
-            self.botao.size_hint = (0.33,1)
-            self.grid.size_hint = (0.67,1)
+            self.botao.size_hint = (0.33, None)  # None para altura fixa
+            self.botao.height = self.height
+            self.grid.size_hint = (0.67, None)  # None para altura fixa
+            self.grid.height = self.height
             self.grid.opacity = 1
             self.grid.disabled = False
         else:
-            self.botao.size_hint = (1,1)
-            self.grid.size_hint = (0,0)
+            self.botao.size_hint = (1, None)
+            self.botao.height = self.height
+            self.grid.size_hint = (0, None)
+            self.grid.height = 0
             self.grid.opacity = 0
             self.grid.disabled = True
         

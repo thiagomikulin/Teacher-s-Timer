@@ -50,6 +50,9 @@ class DeleteSessao(Button):
         else:
             popup_confirma.title = 'Sucesso na exclusão!'
             retorno.text=f'Exclusão concluída com sucesso!'
-            self.caixa_sessoes.update_lista(self.caixa_sessoes.lista_desc, self.caixa_sessoes.lista)
+            if type(self.caixa_sessoes).__name__ == 'TabelaScroll':
+                self.caixa_sessoes.update_lista(self.caixa_sessoes.lista_desc, self.caixa_sessoes.lista)
+            else:
+                self.caixa_sessoes.update_lista(self.caixa_sessoes.lista)
         finally:
             popup_confirma.open()

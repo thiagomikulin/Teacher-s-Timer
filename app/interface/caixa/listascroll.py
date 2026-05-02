@@ -91,14 +91,15 @@ class ListaScroll(BoxLayout):
                     #Nome da sessão
                     nome = TextInput(
                         text=item["Nome"], 
-                        size_hint_x=0.35, 
-                        font_size=sp(12), 
+                        size_hint=(0.3, 1), 
+                        hint_text='Título da sessão',
                         multiline=False, 
                         write_tab=False,
                         use_bubble = True,
                         use_handles = True
                     )
                     nome.bind(text=lambda instance, value, i=i: self.atualizar_campo(i, "Nome", value)) #Atualiza automaticamente na lista sessoes_push
+                    nome.bind(focus=self.on_textinput_focus)  # Novo binding
                     caixa_identificador.add_widget(nome)
 
                         #Data do relatório
@@ -115,7 +116,7 @@ class ListaScroll(BoxLayout):
             if 'Tempo Planejado' in item:
                 caixa_horarios.add_widget(
                     TextoAulas(
-                        text=f'Tempo Planejado: {num_to_tempo_total( min_to_sec( item["Tempo Planejado"] ))} min',
+                        text=f'Tempo Planejado: {num_to_tempo_total( min_to_sec( item["Tempo Planejado"] ))}',
                         size_hint_x=0.3,
                         font_size=sp(12)
                     )
@@ -124,14 +125,14 @@ class ListaScroll(BoxLayout):
             if 'Tempo Restante' in item:
                 caixa_horarios.add_widget(
                     TextoAulas(
-                        text=f'Tempo Restante: {num_to_tempo_total( item["Tempo Restante"] )} min',
+                        text=f'Tempo Restante: {num_to_tempo_total( item["Tempo Restante"] )}',
                         size_hint_x=0.3,
                         font_size=sp(12)
                     )
                 )
                 caixa_horarios.add_widget(
                     TextoAulas(
-                        text=num_to_tempo_total(min_to_sec(item['Tempo Planejado']) - item['Tempo Restante']),
+                        text=f'Tempo Utilizado: {num_to_tempo_total(min_to_sec(item["Tempo Planejado"]) - item["Tempo Restante"])}',
                         size_hint_x=0.2,
                         font_size=sp(12)
                     )
@@ -161,6 +162,7 @@ class ListaScroll(BoxLayout):
                         use_handles = True
                     )
                     inicio.bind(text=lambda instance, value, i=i: self.atualizar_campo(i, "Inicio", value))
+                    inicio.bind(focus=self.on_textinput_focus)  # Novo binding
                     caixa_horarios.add_widget(inicio)
 
                     #Fim da sessão
@@ -176,6 +178,7 @@ class ListaScroll(BoxLayout):
                     )
                 
                     fim.bind(text=lambda instance, value, i=i: self.atualizar_campo(i, "Fim", value))
+                    fim.bind(focus=self.on_textinput_focus)  # Novo binding
                     caixa_horarios.add_widget(fim)
 
                     total = Label(text='0h0', size_hint_x=0.1, font_size=sp(12))
@@ -191,7 +194,7 @@ class ListaScroll(BoxLayout):
 
             if 'Cor' in item and 'Tempo' in item:
                 #Cor da sessão
-                cor = CorDropDown(orientation='vertical', size_hint_x=0.15, size_hint_y=None, height=dp(56))
+                cor = CorDropDown(orientation='horizontal', size_hint_x=1, size_hint_y=None, height=dp(30))
                 if not item['Cor']:
                     cor.selecionar_cor(cor.cores[0])
                 else:
@@ -325,3 +328,9 @@ class ListaScroll(BoxLayout):
         popup_content.add_widget(mensagem)
         self.popup_sem_dados.content=popup_content
         self.popup_sem_dados.open()
+
+    def on_textinput_focus(self, instance, value):
+        if not value:  # Quando o TextInput perde o foco
+            self.scroll.do_scroll_x = True  # Reativa o scroll horizontal
+        else:
+            self.scroll.do_scroll_x = False  # Desativa o scroll horizontal para evitar conflitos com o TextInput

@@ -44,6 +44,8 @@ class VerAula(Screen):
 
 
     def on_pre_enter(self):
+        self.clear_widgets()
+        self.caixa.clear_widgets()
         self.carregar_layout()
         self.zerar_campos()
 
@@ -100,7 +102,6 @@ class VerAula(Screen):
             orientation='vertical',
             pos_hint={'top': 1}
         )
-        self.caixa_aula_sessoes.bind()
 
         self.botao_confirma = Button(text=self.texto_confirma, size_hint=(1, 0.2))
         self.botao_confirma.on_press = self.metodo_confirma

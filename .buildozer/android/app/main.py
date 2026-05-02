@@ -17,7 +17,9 @@ from app.telas.relatorio import Relatorio
 
 #Se estiver no PC, tamanho da janela fixo
 if platform == 'win' or platform == 'linux' or platform == 'macosx':
-    Window.size = (750, 800)
+    dinamico = False
+else:
+    dinamico = True
 
 #Desabiilita mouse debug
 Config.set('input', 'mouse', 'mouse,multitouch_on_demand')
@@ -35,8 +37,6 @@ class Aplicativo(App):
     def build(self):
         self.title = "Teacher's timer"
 
-        #Window.bind(on_resize=self.adjust_layout)
-
         #Definição do banco de dados
         banco = BdAulas()
 
@@ -50,6 +50,12 @@ class Aplicativo(App):
         sm.add_widget(Relatorio(name='relatorio', banco=banco))
         sm.current = 'main'
         return sm
+
+    def get_layout_mode(*args):
+        if Window.width < 1000 or platform in ('android', 'ios'):
+            return 'mobile'
+        else:
+            return 'desktop'
     
 
 app = Aplicativo()

@@ -28,6 +28,10 @@ class VerAula(Screen):
         #Inicializações-base
         self.banco = banco
 
+        self.texto = texto
+        self.texto_confirma = texto_confirma
+        self.metodo_confirma = metodo_confirma
+
         super().__init__(**kwargs)
 
         #Criação de popup
@@ -38,9 +42,18 @@ class VerAula(Screen):
         #PRINCIPAL
         self.caixa = BoxLayout(orientation='vertical')
 
+
+    def on_pre_enter(self):
+        self.clear_widgets()
+        self.caixa.clear_widgets()
+        self.carregar_layout()
+        self.zerar_campos()
+
+    def carregar_layout(self, *args):
+
         #Barra de navegação
         self.navbar = Navbar(
-            texto,
+            self.texto,
             (0.4,1),
             'main',
             'right',
@@ -90,8 +103,8 @@ class VerAula(Screen):
             pos_hint={'top': 1}
         )
 
-        self.botao_confirma = Button(text=texto_confirma, size_hint=(1, 0.2))
-        self.botao_confirma.on_press = metodo_confirma
+        self.botao_confirma = Button(text=self.texto_confirma, size_hint=(1, 0.2))
+        self.botao_confirma.on_press = self.metodo_confirma
 
         #Adição das caixas no layout do caixa_aula
         self.caixa_aula.add_widget(self.caixa_aula_titulo) #Título
@@ -107,9 +120,6 @@ class VerAula(Screen):
         self.add_widget(self.caixa)
 
 
-
-    def on_pre_enter(self):
-        self.zerar_campos()
 
 
     def atualizar_duracao(self, *args):

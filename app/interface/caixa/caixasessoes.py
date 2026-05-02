@@ -45,6 +45,8 @@ class Caixasessoes(BoxLayout, BorderBehavior):
         Window.bind(size=self.update_layout)
         self.update_layout()
 
+        self.carrega_lista_sessoes(self.aula_id)
+
         self.add_widget(self.caixa)
 
 
@@ -75,19 +77,20 @@ class Caixasessoes(BoxLayout, BorderBehavior):
                 self.banco, 
                 'editaula', 
                 True, 
-                [], 
+                None, 
                 self.sessoes_push, 
                 orientation='vertical', 
                 size_hint=(1, 1)
             )
 
 
-        self.caixa_lista.criar_lista(self.sessoes_push)
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
 
         self.update_tempos()
         self.caixa_lista.bind(soma_tempo_sessoes=self.update_tempos)
-
-        self.carrega_lista_sessoes(self.aula_id)
 
         self.caixa.add_widget(self.caixa_controle)
         self.caixa.add_widget(self.caixa_lista)
@@ -105,6 +108,11 @@ class Caixasessoes(BoxLayout, BorderBehavior):
         
         self.caixa_controle.sessao_soma_tempos.text = '0h0'
         
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
+        
 
 #-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
@@ -119,7 +127,10 @@ class Caixasessoes(BoxLayout, BorderBehavior):
             'Cor':'#FF3D3D',
             'Opções':['Excluir Sessão']
         })
-        self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
 
     
     def preencher_tempo(self, final_da_aula):
@@ -142,7 +153,10 @@ class Caixasessoes(BoxLayout, BorderBehavior):
         self.caixa_lista.soma_tempo_sessoes = 0
         self.sessoes_pull = []
         self.sessoes_push = []
-        self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        if self.layout == 'desktop':
+            self.caixa_lista.update_lista(self.cabecalho, self.sessoes_push)
+        else:
+            self.caixa_lista.update_lista(self.sessoes_push)
 
 #-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 

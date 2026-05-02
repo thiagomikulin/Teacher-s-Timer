@@ -52,7 +52,7 @@ class Aplicativo(App):
         return sm
 
     def get_layout_mode(*args):
-        if Window.width < 600:
+        if Window.width < 1000 or platform in ('android', 'ios'):
             return 'mobile'
         else:
             return 'desktop'

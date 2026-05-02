@@ -149,7 +149,10 @@ class Relatorio(Screen):
 
 
     def carregar_layout_sessoes(self):
-        self.view_sessoes.update_lista(self.cabecalho_sessoes, self.dados_relatorio['Sessões'])
+        if type(self.view_sessoes).__name__ == 'TabelaScroll':
+            self.view_sessoes.update_lista(self.cabecalho_sessoes, self.dados_relatorio['Sessões'])
+        else:
+            self.view_sessoes.update_lista(self.dados_relatorio['Sessões'])
 
 
 
