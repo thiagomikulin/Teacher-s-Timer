@@ -1,8 +1,10 @@
 from kivy.app import App
 from kivy.uix.button import Button
 
+from app.interface.botao.imagebutton import ImageButton
+
 #SrcButton (para mudança de tela)
-class SrcButton(Button):
+class SrcButton(ImageButton):
     def __init__(self, destino, direcao, **kwargs):
         super().__init__(**kwargs)
         self.destino = destino

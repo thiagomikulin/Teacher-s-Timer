@@ -1,16 +1,19 @@
 #Kivy
 from kivy.app import App
-from kivy.uix.button import Button
 from kivy.uix.popup import Popup
+from kivy.uix.button import Button
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 
+from app.interface.botao.imagebutton import ImageButton
+
 #DeleteAula (para exclusão de aulas)
-class DeleteAula(Button):
-    def __init__(self, id, banco, **kwargs):
+class DeleteAula(ImageButton):
+    def __init__(self, aula_id, banco, **kwargs):
         super().__init__(**kwargs)
+        self.source='app/resources/trash.png'
         self.banco=banco
-        self.aula_id = id
+        self.aula_id = aula_id
 
     
     def on_press(self):
@@ -36,11 +39,11 @@ class DeleteAula(Button):
         try:
             self.banco.delete_aula(self.aula_id)
         except Exception as e:
-            popup_confirma.title = 'Falha na exclusão'
-            retorno.text=f'Não foi possível excluir a aula \n Erro: {e}'
+            popup_confirma.title = 'Falha na exclusão!'
+            retorno.text=f'Não foi possível excluir a aula. \n Erro: {e}'
         else:
-            popup_confirma.title = 'Sucesso na exclusão'
-            retorno.text=f'Exclusão concluída com sucesso'
+            popup_confirma.title = 'Sucesso na exclusão!'
+            retorno.text=f'Exclusão concluída com sucesso!'
             app = App.get_running_app()
             sm = app.root
             tela = sm.get_screen('main')
