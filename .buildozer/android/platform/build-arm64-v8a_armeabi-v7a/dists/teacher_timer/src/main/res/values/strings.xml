@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Teachers Timer</string>
-    <string name="private_version">8e82994dccad1fad284247aef1c0aa135f9824fd</string>
-    <string name="presplash_color">#000000</string>
-    <string name="urlScheme">kivy</string>
-</resources>
